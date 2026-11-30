@@ -98,6 +98,8 @@ def format_accounting_status(status_val):
         return "Conge"
     if "maladie" in s_lower or "absence" in s_lower:
         return "Absence"
+    if "recup" in s_lower or "récup" in s_lower:
+        return "Recup"
     return s
 
 def parse_time_to_minutes(time_str):
@@ -187,6 +189,7 @@ def generate_accounting_pdf(df, employee_name, month_str, total_km, total_hours)
     cp_count = len(df[df['Statut'].fillna('').str.contains("cong", case=False)]) if 'Statut' in df.columns else 0
     mal_count = len(df[df['Statut'].fillna('').str.contains("maladie", case=False)]) if 'Statut' in df.columns else 0
     abs_count = len(df[df['Statut'].fillna('').str.contains("sans justificatif", case=False)]) if 'Statut' in df.columns else 0
+    recup_count = len(df[df['Statut'].fillna('').str.contains("r[eé]cup", case=False, regex=True)]) if 'Statut' in df.columns else 0
 
     pdf.set_font("helvetica", "B", 11)
     pdf.cell(0, 6, f"Salarie(e) : {sanitize(employee_name)}", new_x="LMARGIN", new_y="NEXT")
@@ -195,11 +198,12 @@ def generate_accounting_pdf(df, employee_name, month_str, total_km, total_hours)
     pdf.cell(0, 6, f"Nombre de kilometres : {format_km(total_km)} km", new_x="LMARGIN", new_y="NEXT")
     pdf.ln(2)
     
-    # Recapitulatif congés/absences
+    # Recapitulatif congés/absences/récup
     total_abs_count = mal_count + abs_count
     pdf.set_font("helvetica", "", 11)
     pdf.cell(0, 6, f"Jours en conges payes : {cp_count}", new_x="LMARGIN", new_y="NEXT")
     pdf.cell(0, 6, f"Jours d'absence : {total_abs_count}", new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 6, f"Jours de recuperation : {recup_count}", new_x="LMARGIN", new_y="NEXT")
     pdf.ln(5)
     
     # Table Header (Dates -> Description -> Detail -> Heures -> Kilometres)

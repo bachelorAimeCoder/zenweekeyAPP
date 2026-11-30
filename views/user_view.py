@@ -60,6 +60,7 @@ def render_user_dashboard():
     status_options = [
         "Travail", 
         "Repos", 
+        "Récup",
         "Congé payé", 
         "Maladie avec justificatif", 
         "Absence sans justificatif"
