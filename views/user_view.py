@@ -106,6 +106,7 @@ def render_user_dashboard():
         
         st.subheader("Itinéraire")
         st.info("🚗 **Note:** Pour tenir compte des temps de stationnement et d'accès, un forfait automatique de **300 mètres (0.3 km) est ajouté au total pour chaque étape** renseignée.")
+        st.caption("💡 *Si vous n'avez effectué aucun déplacement aujourd'hui, vous pouvez laisser l'itinéraire vide (0.0 km).*")
         
         # Dynamically determine the number of step fields to show
         # Streamlit saves selectbox values in st.session_state based on their keys
@@ -130,8 +131,30 @@ def render_user_dashboard():
             
         st.markdown("---")
         if st.button("Enregistrer la journée", type="primary"):
-            if len(steps) < 2:
-                st.warning("Veuillez saisir au moins deux étapes (un point de départ et une destination).")
+            # Formater le détail des horaires travaillés
+            def format_time_slot(t1, t2):
+                return f"{t1.strftime('%Hh%M')}-{t2.strftime('%Hh%M')}"
+                
+            if has_break and start_time_2 and end_time_2:
+                hours_detail = f"{format_time_slot(start_time_1, end_time_1)} / {format_time_slot(start_time_2, end_time_2)}"
+            else:
+                hours_detail = f"{format_time_slot(start_time_1, end_time_1)}"
+
+            if len(steps) == 0:
+                # Enregistrement sans itinéraire (0.0 km)
+                database.save_trip(st.session_state.user['id'], date_str, 0.0, [], status=day_status, hours=hours_worked, hours_detail=hours_detail)
+                st.success("Journée enregistrée avec succès ! Kilométrage : 0.0 km")
+                
+                # Clean up dynamic keys
+                for key in list(st.session_state.keys()):
+                    if key.startswith("step_"):
+                        del st.session_state[key]
+                        
+                import time
+                time.sleep(2)
+                st.rerun()
+            elif len(steps) == 1:
+                st.warning("Veuillez saisir au moins deux étapes (un point de départ et une destination), ou laissez l'itinéraire vide pour 0 km.")
             else:
                 with st.spinner("Calcul des distances..."):
                     # Préparer la liste des adresses textuelles pour Google Maps
@@ -148,15 +171,6 @@ def render_user_dashboard():
                             total_km = float(Decimal(str(total_km_raw)).quantize(Decimal('0.1'), rounding=ROUND_HALF_UP))
                         except:
                             total_km = float(total_km_raw)
-                        
-                        # Formater le détail des horaires travaillés
-                        def format_time_slot(t1, t2):
-                            return f"{t1.strftime('%Hh%M')}-{t2.strftime('%Hh%M')}"
-                            
-                        if has_break and start_time_2 and end_time_2:
-                            hours_detail = f"{format_time_slot(start_time_1, end_time_1)} / {format_time_slot(start_time_2, end_time_2)}"
-                        else:
-                            hours_detail = f"{format_time_slot(start_time_1, end_time_1)}"
 
                         # Sauvegarder en BDD
                         step_ids = [addr_mapping[s]['id'] for s in steps]

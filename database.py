@@ -240,12 +240,13 @@ def save_trip(user_id, date, total_km, steps, status='Travail', hours=0.0, hours
             trip_id = cursor.fetchone()[0]
             
             step_records = [(trip_id, order, address_id) for order, address_id in enumerate(steps)]
-            import psycopg2.extras
-            psycopg2.extras.execute_values(
-                cursor,
-                "INSERT INTO trip_steps (trip_id, step_order, address_id) VALUES %s",
-                step_records
-            )
+            if step_records:
+                import psycopg2.extras
+                psycopg2.extras.execute_values(
+                    cursor,
+                    "INSERT INTO trip_steps (trip_id, step_order, address_id) VALUES %s",
+                    step_records
+                )
             conn.commit()
             return trip_id
 
