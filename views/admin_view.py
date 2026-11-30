@@ -219,10 +219,12 @@ def render_user_management():
                         st.error("Ce prénom est déjà utilisé.")
                         
         if user['username'] != st.session_state.user['username']: # Ne pas se supprimer soi-même
-            if col3.button("Supprimer", key=f"del_user_{user['id']}"):
-                database.delete_user(user['id'])
-                st.success("Utilisateur supprimé.")
-                st.rerun()
+            with col3.popover("Supprimer"):
+                st.markdown(f"⚠️ Supprimer définitivement **{full_name}** et tous ses trajets associés ?")
+                if st.button("Confirmer la suppression", type="primary", key=f"confirm_del_{user['id']}"):
+                    database.delete_user(user['id'])
+                    st.success("Utilisateur supprimé.")
+                    st.rerun()
 
 def render_address_management():
     st.header("Gestion des adresses")
